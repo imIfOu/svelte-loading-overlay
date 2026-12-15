@@ -1,25 +1,36 @@
-<script>
-	import { convertObjectToCss } from '../utils/cssUtils';
+<script lang="ts">
+	import { convertObjectToCss } from '../utils/cssUtils.js';
 
-	export let color = '#ff4f00';
-	export let backgroundColor = 'rgba(112,112,112,0.51)';
-	export let stroke = '5px';
-	export let width = '64px';
-	export let height = '64px';
-	export let duration = '0.8s';
+	interface Props {
+		color?: string;
+		backgroundColor?: string;
+		stroke?: string;
+		width?: string;
+		height?: string;
+		duration?: string;
+	}
 
-	$: shapeStyle = {
+	let {
+		color = '#ff4f00',
+		backgroundColor = 'rgba(112,112,112,0.51)',
+		stroke = '5px',
+		width = '64px',
+		height = '64px',
+		duration = '0.8s'
+	}: Props = $props();
+
+	const shapeStyle = $derived({
 		border: stroke + ' solid ' + backgroundColor,
 		borderTopColor: color,
-		width: width,
-		height: height,
+		width,
+		height,
 		animationDuration: duration
-	};
+	});
 
-	$: cssShapeStyle = convertObjectToCss(shapeStyle);
+	const cssShapeStyle = $derived(convertObjectToCss(shapeStyle));
 </script>
 
-<div style={cssShapeStyle} class="spinner spinner--circle-2" />
+<div style={cssShapeStyle} class="spinner spinner--circle-2"></div>
 
 <style>
 	.spinner {

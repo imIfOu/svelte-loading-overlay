@@ -1,31 +1,36 @@
-<script>
+<script lang="ts">
 	import { convertObjectToCss } from '../utils/cssUtils.js';
 
-	export let color = '#ff4f00';
-	export let width = '64px';
-	export let height = '64px';
-	export let duration = '1.2s';
+	interface Props {
+		color?: string;
+		width?: string;
+		height?: string;
+		duration?: string;
+	}
 
-	$: shapeStyle = {
-		width: width,
-		height: height
-	};
+	let { color = '#ff4f00', width = '64px', height = '64px', duration = '1.2s' }: Props =
+		$props();
 
-	$: rectStyle = {
+	const shapeStyle = $derived({
+		width,
+		height
+	});
+
+	const rectStyle = $derived({
 		backgroundColor: color,
 		animationDuration: duration
-	};
+	});
 
-	$: cssShapeStyle = convertObjectToCss(shapeStyle);
-	$: cssRectStyle = convertObjectToCss(rectStyle);
+	const cssShapeStyle = $derived(convertObjectToCss(shapeStyle));
+	const cssRectStyle = $derived(convertObjectToCss(rectStyle));
 </script>
 
 <div style={cssShapeStyle} class="spinner spinner--stretch">
-	<div style={cssRectStyle} class="rect rect-1" />
-	<div style={cssRectStyle} class="rect rect-2" />
-	<div style={cssRectStyle} class="rect rect-3" />
-	<div style={cssRectStyle} class="rect rect-4" />
-	<div style={cssRectStyle} class="rect rect-5" />
+	<div style={cssRectStyle} class="rect rect-1"></div>
+	<div style={cssRectStyle} class="rect rect-2"></div>
+	<div style={cssRectStyle} class="rect rect-3"></div>
+	<div style={cssRectStyle} class="rect rect-4"></div>
+	<div style={cssRectStyle} class="rect rect-5"></div>
 </div>
 
 <style>

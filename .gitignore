@@ -1,0 +1,8 @@
+/node_modules/
+/dist/
+/.svelte-kit/
+/build/
+.DS_Store
+.idea
+*.local
+/storybook-static/

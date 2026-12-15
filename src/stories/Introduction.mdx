@@ -1,0 +1,43 @@
+# svelte-loading-overlay
+
+Simple Svelte 5 component to display a custom loading screen, as a component
+or through the programmatic `show()` API.
+
+## Usage
+
+```svelte
+<script>
+	import { Loader } from 'svelte-loading-overlay';
+
+	let container = $state();
+	let active = $state(true);
+</script>
+
+<div bind:this={container}>
+	<Loader bind:active {container} component="RotateSquare" color="blue" />
+	<p>Content covered by the loader…</p>
+</div>
+```
+
+Or imperatively, fullscreen on `document.body`:
+
+```js
+import { show } from 'svelte-loading-overlay';
+
+const loader = show({ component: 'RotateSquare', color: 'blue' });
+await doSomething();
+loader.hide();
+```
+
+## Stories
+
+- **Loader** — the overlay component in a demo box, with controls for the
+  shape, colour, background and opacity: one story per shape
+  (`RotateSquare`, `RotateSquare2`, `CubeShadow`, `Stretch`, `Circle`,
+  `Dot`), an all-shapes gallery, custom colour and size, the `top` /
+  `bottom` / `children` snippets, cancellation with the Escape key
+  (`cancellable` + `oncancel`), and the `fullScreen` mode.
+- **show() API** — the programmatic `show()` / `hide()` pair.
+
+Any prop the `Loader` does not declare itself (such as `color`, `width` or
+`height`) is forwarded to the loader shape component.

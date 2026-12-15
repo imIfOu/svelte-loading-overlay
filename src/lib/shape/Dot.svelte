@@ -1,17 +1,21 @@
-<script>
-	import { convertObjectToCss } from '../utils/cssUtils';
+<script lang="ts">
+	import { convertObjectToCss } from '../utils/cssUtils.js';
 
-	export let color = '#ff4f00';
-	export let width = '64px';
-	export let height = '64px';
+	interface Props {
+		color?: string;
+		width?: string;
+		height?: string;
+	}
 
-	$: shapeStyle = {
+	let { color = '#ff4f00', width = '64px', height = '64px' }: Props = $props();
+
+	const shapeStyle = $derived({
 		fill: color,
-		width: width,
-		height: height
-	};
+		width,
+		height
+	});
 
-	$: cssShapeStyle = convertObjectToCss(shapeStyle);
+	const cssShapeStyle = $derived(convertObjectToCss(shapeStyle));
 </script>
 
 <svg viewBox="0 0 120 30" xmlns="http://www.w3.org/2000/svg" style={cssShapeStyle}>

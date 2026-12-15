@@ -1,14 +1,14 @@
-<script>
-	import Loader from '$lib/Loader.svelte';
-	import componentShape from '$lib/shape/index.js';
+<script lang="ts">
+	import Loader from '#lib/Loader.svelte';
+	import componentShape, { type ShapeName } from '#lib/shape/index.js';
 
-	let shapes = Object.keys(componentShape);
-	let container;
-	let active = true;
-	let cancellable = true;
-	let lockScroll = false;
-	let fullScreen = false;
-	let selectShape = shapes[0];
+	const shapes = Object.keys(componentShape) as ShapeName[];
+	let container: HTMLDivElement | undefined = $state();
+	let active = $state(true);
+	let cancellable = $state(true);
+	let lockScroll = $state(false);
+	let fullScreen = $state(false);
+	let selectShape: ShapeName = $state(shapes[0]);
 </script>
 
 <div>

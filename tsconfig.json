@@ -1,0 +1,1 @@
+{"compilerOptions":{"strict":true,"types":["node","$app/types"]},"exclude":["src/service-worker"],"extends":"$app/tsconfig","include":["src","tests","*"]}

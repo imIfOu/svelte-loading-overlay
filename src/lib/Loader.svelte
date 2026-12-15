@@ -1,120 +1,152 @@
-<script>
-	import { createWatcher } from './utils/watcher';
-	import { convertObjectToCss } from './utils/cssUtils';
+<script lang="ts">
 	import { fade } from 'svelte/transition';
-	import { onDestroy, createEventDispatcher } from 'svelte';
-	import shapes from './shape';
+	import type { Component, Snippet } from 'svelte';
+	import { convertObjectToCss } from './utils/cssUtils.js';
+	import shapes, { type ShapeName, type ShapeProps } from './shape/index.js';
 
-	// HtmlElement container
-	export let container;
+	export interface LoaderProps {
+		/** HTML element that will contain the loader. Defaults to `document.body` when `fullScreen` is set. */
+		container?: HTMLElement;
+		/** Whether the loader overlay is shown. */
+		active?: boolean;
+		/** Whether the loader overlay covers the full screen. */
+		fullScreen?: boolean;
+		/** Whether scrolling is locked on the container while the loader is shown. */
+		lockScroll?: boolean;
+		/** Whether the loader can be dismissed with the cancel key. */
+		cancellable?: boolean;
+		/** Key code that triggers cancellation (27 = Escape). */
+		cancelKeyCode?: number;
+		/** z-index of the overlay. */
+		zIndex?: number;
+		/** Background color of the overlay. */
+		background?: string;
+		/** Background opacity of the overlay. */
+		opacity?: number;
+		/** Fade transition delay (ms). */
+		delay?: number;
+		/** Fade transition duration (ms). */
+		duration?: number;
+		/** Name of the loader shape component. */
+		component?: ShapeName;
+		/** Called when the loader is cancelled with the cancel key. */
+		oncancel?: (event: KeyboardEvent) => void;
+		/** Content rendered above the loader shape. */
+		top?: Snippet;
+		/** Content rendered below the loader shape. */
+		bottom?: Snippet;
+		/** Custom loader content. When provided it replaces the shape component. */
+		children?: Snippet;
+		/** Any other prop is forwarded to the loader shape component. */
+		[key: string]: unknown;
+	}
 
-	export let active = false;
-	export let fullScreen = false;
-	export let lockScroll = true;
+	let {
+		container,
+		active = $bindable(false),
+		fullScreen = false,
+		lockScroll = true,
+		cancellable = false,
+		cancelKeyCode = 27,
+		zIndex = 9999,
+		background = '#ffffff',
+		opacity = 0.6,
+		delay = 0,
+		duration = 300,
+		component = 'RotateSquare',
+		oncancel,
+		top,
+		bottom,
+		children,
+		...restProps
+	}: LoaderProps = $props();
 
-	// Cancellation
-	export let cancellable = false;
-	export let cancelKeyCode = 27;
+	// Props forwarded to the loader shape component.
+	const shapeProps = $derived(restProps as Record<string, string>);
 
-	// Overlay style
-	export let zIndex = 9999;
+	// Unknown shape names fall back to the default shape instead of rendering
+	// nothing (the previous default option was the lowercase 'rotateSquare',
+	// which matched no shape).
+	const Shape: Component<ShapeProps> = $derived(
+		(shapes as Record<string, Component<ShapeProps> | undefined>)[component] ??
+			shapes.RotateSquare
+	);
 
-	// Background style
-	export let background = '#ffffff';
-	export let opacity = 0.6;
+	// The overlay is only rendered in the browser: `document` does not exist
+	// during SSR, and the previous version crashed the prerender when
+	// `fullScreen` was set.
+	const targetElement = $derived(
+		fullScreen ? (typeof document === 'undefined' ? undefined : document.body) : container
+	);
+	const display = $derived(active && targetElement !== undefined);
 
-	// Transition
-	export let delay = 0;
-	export let duration = 300;
+	// While the overlay is shown (including during its fade-out), the target
+	// element carries the positioning / scroll-lock classes. The effect
+	// cleanup removes them again when the overlay hides, when the target
+	// element or `lockScroll` changes, and when the component is destroyed.
+	let outroInProgress = $state(false);
+	const shown = $derived(display || outroInProgress);
 
-	// Type of loader component
-	export let component = 'RotateSquare';
-
-	const dispatch = createEventDispatcher();
-	const lockScrollWatcher = createWatcher(onLockScrollChange, lockScroll);
-	const elementWatcher = createWatcher(onElementChange, undefined);
-
-	$: display = active && (container || fullScreen);
-	$: element = fullScreen ? document.body : container;
-	$: elementWatcher.listen(element);
-	$: lockScrollWatcher.listen(lockScroll);
-
-	onDestroy(() => {
-		disabledLoader(element, lockScroll);
+	$effect(() => {
+		const element = targetElement;
+		if (!shown || !element) return;
+		element.classList.add('svl-container');
+		if (lockScroll) element.classList.add('svl-lockScroll');
+		return () => {
+			element.classList.remove('svl-container');
+			element.classList.remove('svl-lockScroll');
+		};
 	});
 
-	function onElementChange(oldElementValue, newElementValue) {
-		disabledLoader(oldElementValue, lockScroll);
-		enabledLoader(newElementValue, lockScroll);
-	}
-
-	function onLockScrollChange(oldLockScrollValue, newLockScrollValue) {
-		disabledLockScroll(element, oldLockScrollValue);
-		enabledLockScroll(element, newLockScrollValue);
-	}
-
-	function enabledLoader(element, lockScroll) {
-		if (element) {
-			element.classList.add('svl-container');
-			enabledLockScroll(element, lockScroll);
-		}
-	}
-
-	function disabledLoader(element, lockScroll) {
-		if (element) {
-			element.classList.remove('svl-container');
-			disabledLockScroll(element, lockScroll);
-		}
-	}
-
-	function enabledLockScroll(element, lockScroll) {
-		if (element && lockScroll) {
-			element.classList.add('svl-lockScroll');
-		}
-	}
-
-	function disabledLockScroll(element, lockScroll) {
-		if (element && lockScroll) {
-			element.classList.remove('svl-lockScroll');
-		}
-	}
-
-	function handleKeydown(event) {
-		if (cancellable && event.keyCode === cancelKeyCode) {
-			dispatch('cancel', event);
+	function handleKeydown(event: KeyboardEvent) {
+		// `keyCode` is deprecated but kept for backwards compatibility with
+		// the numeric `cancelKeyCode` prop; `event.key` covers the default
+		// Escape key in browsers that no longer report `keyCode`.
+		const isCancelKey =
+			event.keyCode === cancelKeyCode || (cancelKeyCode === 27 && event.key === 'Escape');
+		if (cancellable && isCancelKey) {
+			oncancel?.(event);
 			active = false;
 		}
 	}
 
-	$: overlayStyle = {
+	const overlayStyle = $derived({
 		position: fullScreen ? 'fixed' : 'absolute',
-		zIndex: zIndex
-	};
+		zIndex
+	});
 
-	$: backgroundStyle = {
-		background: background,
-		opacity: opacity
-	};
+	const backgroundStyle = $derived({
+		background,
+		opacity
+	});
 
-	$: cssOverlayStyle = convertObjectToCss(overlayStyle);
-	$: cssBackgroundStyle = convertObjectToCss(backgroundStyle);
+	const cssOverlayStyle = $derived(convertObjectToCss(overlayStyle));
+	const cssBackgroundStyle = $derived(convertObjectToCss(backgroundStyle));
 </script>
 
-<svelte:window on:keydown={handleKeydown} />
+<svelte:window onkeydown={handleKeydown} />
 
 {#if display}
 	<div
 		class="svl-overlay"
 		style={cssOverlayStyle}
 		transition:fade={{ delay, duration }}
-		on:introstart={() => enabledLoader(element, lockScroll)}
-		on:outroend={() => disabledLoader(element, lockScroll)}
+		onoutrostart={() => {
+			outroInProgress = true;
+		}}
+		onoutroend={() => {
+			outroInProgress = false;
+		}}
 	>
-		<div class="svl-background" style={cssBackgroundStyle} />
+		<div class="svl-background" style={cssBackgroundStyle}></div>
 		<div class="svl-content">
-			<slot name="top" />
-			<slot><svelte:component this={shapes[component]} {...$$restProps} /></slot>
-			<slot name="bottom" />
+			{@render top?.()}
+			{#if children}
+				{@render children()}
+			{:else}
+				<Shape {...shapeProps} />
+			{/if}
+			{@render bottom?.()}
 		</div>
 	</div>
 {/if}

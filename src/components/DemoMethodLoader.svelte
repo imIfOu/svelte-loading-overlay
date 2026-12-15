@@ -1,37 +1,31 @@
-<script>
-	import { show } from '$lib';
-	import componentShape from '$lib/shape/index.js';
-	import { onMount } from 'svelte';
+<script lang="ts">
+	import { show } from '#lib/index.js';
+	import componentShape, { type ShapeName } from '#lib/shape/index.js';
 
-	let shapes = Object.keys(componentShape);
-	let container;
-	let active = true;
-	let cancellable = true;
-	let lockScroll = false;
-	let fullScreen = false;
-	let selectShape = shapes[0];
+	const shapes = Object.keys(componentShape) as ShapeName[];
+	let container: HTMLDivElement | undefined = $state();
+	let active = $state(true);
+	let cancellable = $state(true);
+	let lockScroll = $state(false);
+	let fullScreen = $state(false);
+	let selectShape: ShapeName = $state(shapes[0]);
 
-	let loader;
-	let isMount;
-
-	onMount(() => {
-		isMount = true;
+	// Effects only run in the browser, so no mount guard is needed. The
+	// cleanup hides the previous loader whenever any option changes or the
+	// loader is deactivated — the previous version created a new loader on
+	// every option change without hiding the old one, leaking overlays.
+	$effect(() => {
+		if (!active) return;
+		const loader = show({
+			lockScroll,
+			fullScreen,
+			cancellable,
+			container,
+			component: selectShape,
+			color: 'blue'
+		});
+		return () => loader.hide();
 	});
-
-	$: {
-		if (isMount && active) {
-			loader = show({
-				lockScroll,
-				fullScreen,
-				cancellable,
-				container,
-				component: selectShape,
-				color: 'blue'
-			});
-		} else if (loader) {
-			loader.hide();
-		}
-	}
 </script>
 
 <div>
