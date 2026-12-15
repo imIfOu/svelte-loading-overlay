@@ -1,22 +1,27 @@
-<script>
+<script lang="ts">
 	import { convertObjectToCss } from '../utils/cssUtils.js';
 
-	export let color = '#ff4f00';
-	export let width = '64px';
-	export let height = '64px';
-	export let duration = '1.8s';
+	interface Props {
+		color?: string;
+		width?: string;
+		height?: string;
+		duration?: string;
+	}
 
-	$: shapeStyle = {
+	let { color = '#ff4f00', width = '64px', height = '64px', duration = '1.8s' }: Props =
+		$props();
+
+	const shapeStyle = $derived({
 		backgroundColor: color,
-		width: width,
-		height: height,
+		width,
+		height,
 		animationDuration: duration
-	};
+	});
 
-	$: cssShapeStyle = convertObjectToCss(shapeStyle);
+	const cssShapeStyle = $derived(convertObjectToCss(shapeStyle));
 </script>
 
-<div style={cssShapeStyle} class="spinner spinner--cube-shadow" />
+<div style={cssShapeStyle} class="spinner spinner--cube-shadow"></div>
 
 <style>
 	.spinner {

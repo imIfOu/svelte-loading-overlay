@@ -1,4 +1,4 @@
-<script>
+<script lang="ts">
 	import DemoComponentLoader from '../components/DemoComponentLoader.svelte';
 	import DemoMethodLoader from '../components/DemoMethodLoader.svelte';
 </script>
